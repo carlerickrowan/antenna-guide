@@ -2,83 +2,103 @@ import streamlit as st
 from datetime import datetime
 
 # --- Page Setup ---
-st.set_page_config(page_title="SKU Antenna Selector", page_icon="📦")
-st.title("📡 Antenna SKU Selector")
-st.write("Select the specifications below to generate the recommended SKUs.")
+st.set_page_config(page_title="Pro Antenna Selector", page_icon="📡", layout="centered")
 
-# Helper to format SKU results
-def show_recommendation(skus):
-    st.success(f"### ✅ Recommended SKUs:\n{skus}")
-    
-    # Prepare text for download
-    report_content = f"""ANTENNA SELECTION REPORT
-Generated: {datetime.now().strftime('%Y-%m-%d %H:%M')}
--------------------------------------------
-SKUs Found: {skus}
--------------------------------------------
-If this is not the antenna you expected, you can try again or contact us for assistance.
-"""
-    st.download_button(
-        label="📥 Download SKU List (.txt)",
-        data=report_content,
-        file_name="antenna_skus.txt",
-        mime="text/plain"
-    )
+# Custom CSS for a cleaner look
+st.markdown("""
+    <style>
+    .main { background-color: #f5f7f9; }
+    .stSelectbox { margin-bottom: 20px; }
+    </style>
+    """, unsafe_allow_html=True)
 
-# --- Selection Logic ---
+st.title("📡 Antenna Selection Guide")
 
-# 1. Main Category
-category = st.selectbox("1. Select Environment:", ["-", "Indoor", "Outdoor"])
+# --- Step Tracking Logic ---
+# We calculate progress based on how many selections have been made
+total_steps = 4 
+current_step = 0
 
-if category == "Indoor":
-    # 1.1 Indoor Type
-    indoor_type = st.selectbox("2. Select Type:", ["-", "Rubber Ducky", "PCB", "Skip (All Indoor)"])
-    
-    if indoor_type == "Rubber Ducky":
-        freq = st.selectbox("3. Select Frequency:", ["-", "8xx Mhz", "9xx Mhz", "2.4 Ghz", "Skip (All Frequencies)"])
-        if freq != "-":
-            show_recommendation("SKU 10001, SKU 10002")
+# --- The Selection Logic ---
 
-    elif indoor_type == "PCB":
-        conn = st.selectbox("3. Select Connector:", ["-", "MHF1 U.FL IPEX", "MHF4 Smaller IPEX", "Skip (All Connectors)"])
-        if conn != "-":
-            freq_pcb = st.selectbox("4. Select Frequency:", ["-", "8xx Mhz", "9xx Mhz", "2.4 Ghz", "Skip (All Frequencies)"])
-            if freq_pcb != "-":
-                show_recommendation("SKU 10001, SKU 10002")
-                
-    elif indoor_type == "Skip (All Indoor)":
-        show_recommendation("SKU 10001, SKU 10002 (All Indoor Catalog)")
+# STEP 1: Environment
+category = st.selectbox("Step 1: Where will the antenna be used?", ["Select an option", "Indoor", "Outdoor"])
 
-elif category == "Outdoor":
-    # 1.2 Outdoor Application
-    outdoor_app = st.selectbox("2. Select Application:", ["-", "LoRa", "Cellular", "WiFi", "GPS"])
-    
-    if outdoor_app == "LoRa":
-        lora_type = st.selectbox("3. Select Pattern:", ["-", "Directional", "Omni Directional", "Skip"])
-        
-        if lora_type == "Directional":
-            show_recommendation("SKU 10001, SKU 10002")
-            
-        elif lora_type == "Omni Directional":
-            gain = st.selectbox("4. Select Gain:", ["-", "3.0 dBi", "5.0 dBi", "5.8 dBi", "8.0 dBi"])
-            if gain != "-":
-                show_recommendation("SKU 10001, SKU 10002")
-                
-        elif lora_type == "Skip":
-            lora_range = st.selectbox("4. Select based on Range:", ["-", "Standard Range", "Long Range"])
-            if lora_range == "Standard Range":
-                gain_std = st.selectbox("5. Select Standard Gain:", ["-", "3.0 dBi", "5.0 dBi", "5.8 dBi"])
-                if gain_std != "-":
-                    show_recommendation("SKU 10001, SKU 10002")
-            elif lora_range == "Long Range":
-                gain_long = st.selectbox("5. Select Long Range Gain:", ["-", "8.0 dBi", "12.0 dBi"])
-                if gain_long != "-":
-                    show_recommendation("SKU 10001, SKU 10002")
-
-    elif outdoor_app in ["Cellular", "WiFi", "GPS"]:
-        show_recommendation("SKU 10001, SKU 10002")
-
-# --- Footer ---
-if category != "-":
+if category != "Select an option":
+    current_step = 1
     st.divider()
-    st.caption("If this is not the antenna you expect, you can try again or contact us to assist you further.")
+    
+    # STEP 2: Sub-Type
+    if category == "Indoor":
+        indoor_type = st.selectbox("Step 2: Select Antenna Type", ["Select an option", "Rubber Ducky", "PCB", "Skip (All Indoor)"])
+        
+        if indoor_type != "Select an option":
+            current_step = 2
+            
+            # STEP 3: Frequency or Connector
+            if indoor_type == "Rubber Ducky":
+                freq = st.selectbox("Step 3: Select Frequency", ["Select an option", "8xx Mhz", "9xx Mhz", "2.4 Ghz", "Skip"])
+                if freq != "Select an option":
+                    current_step = 4 # End Path reached
+                    final_sku = "SKU 10001, SKU 10002"
+            
+            elif indoor_type == "PCB":
+                conn = st.selectbox("Step 3: Select Connector", ["Select an option", "MHF1 U.FL IPEX", "MHF4 Smaller IPEX", "Skip"])
+                if conn != "Select an option":
+                    current_step = 3
+                    freq_pcb = st.selectbox("Step 4: Select Frequency", ["Select an option", "8xx Mhz", "9xx Mhz", "2.4 Ghz", "Skip"])
+                    if freq_pcb != "Select an option":
+                        current_step = 4 # End Path reached
+                        final_sku = "SKU 10001, SKU 10002"
+            
+            elif indoor_type == "Skip (All Indoor)":
+                current_step = 4
+                final_sku = "SKU 10001, SKU 10002 (All Indoor Catalog)"
+
+    elif category == "Outdoor":
+        outdoor_app = st.selectbox("Step 2: Select Application", ["Select an option", "LoRa", "Cellular", "WiFi", "GPS"])
+        
+        if outdoor_app != "Select an option":
+            current_step = 2
+            
+            if outdoor_app == "LoRa":
+                lora_type = st.selectbox("Step 3: Select Pattern", ["Select an option", "Directional", "Omni Directional", "Skip"])
+                
+                if lora_type == "Directional":
+                    current_step = 4
+                    final_sku = "SKU 10001, SKU 10002"
+                elif lora_type == "Omni Directional":
+                    gain = st.selectbox("Step 4: Select Gain", ["Select an option", "3.0 dBi", "5.0 dBi", "5.8 dBi", "8.0 dBi"])
+                    if gain != "Select an option":
+                        current_step = 4
+                        final_sku = "SKU 10001, SKU 10002"
+                elif lora_type == "Skip":
+                    current_step = 3
+                    lora_range = st.selectbox("Step 4: Select Range", ["Select an option", "Standard Range", "Long Range"])
+                    if lora_range != "Select an option":
+                        current_step = 4
+                        final_sku = "SKU 10001, SKU 10002"
+            
+            elif outdoor_app in ["Cellular", "WiFi", "GPS"]:
+                current_step = 4
+                final_sku = "SKU 10001, SKU 10002"
+
+# --- UI PROGRESS BAR ---
+progress_percentage = (current_step / total_steps)
+st.sidebar.write(f"**Selection Progress: {int(progress_percentage*100)}%**")
+st.sidebar.progress(progress_percentage)
+
+# --- FINAL POP-UP / RESULT ---
+if current_step == 4:
+    st.balloons()
+    st.info("### 🎯 Your Recommendation is Ready")
+    st.success(f"**Recommended SKUs:** {final_sku}")
+    
+    st.warning("⚠️ **Note:** If this is not the antenna you expect, you can try again or contact us to assist you further.")
+    
+    # Download Button
+    report = f"Antenna Report\nDate: {datetime.now()}\nSKUs: {final_sku}"
+    st.download_button("📥 Download PDF/TXT Spec", data=report, file_name="antenna_choice.txt")
+
+elif category == "Select an option":
+    st.info("Please select an environment above to begin.")
